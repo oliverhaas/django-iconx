@@ -20,18 +20,25 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    env:
+      # Without this, uv takes the interpreter from .python-version.
+      UV_PYTHON: ${{ matrix.python-version }}
     strategy:
       fail-fast: false
       matrix:
         python-version: ["3.12", "3.13", "3.14"]
-        django-version: ["5.2", "6.0"]
+        django-version: ["5.2", "6.0", "6.1"]
+        include:
+          - python-version: "3.14t"
+            django-version: "6.1"
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
       - run: uv python install ${{ matrix.python-version }}
       - run: uv sync --group dev
       - run: uv pip install "Django~=${{ matrix.django-version }}.0"
-      - run: uv run pytest -n auto
+      # --no-sync keeps the Django version installed above; a plain uv run goes back to the lockfile.
+      - run: uv run --no-sync pytest -n auto
       - name: Upload coverage
         if: matrix.python-version == '3.14' && matrix.django-version == '6.0'
         uses: codecov/codecov-action@v7
